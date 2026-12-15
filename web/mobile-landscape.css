@@ -1,0 +1,165 @@
+/* 手机横屏两件事：
+   1) 竖握时把界面顺时针旋转 90°，变成视觉横屏（html.rot90）
+   2) 真横握时用同一套紧凑布局（html.lsc）
+   桌面/平板不受影响。URL 加 ?rotate=0 可关闭旋转。 */
+
+@media (max-width:960px) and (orientation:landscape) and (max-height:540px){
+  html.lsc,html.lsc body{height:100%;width:100%;overflow:hidden;overscroll-behavior:none;background:#dae3e8}
+  html.lsc body{position:fixed;inset:0;touch-action:manipulation}
+  html.lsc .app{min-height:0;max-height:none}
+}
+
+@media (max-width:900px) and (orientation:portrait){
+  html.rot90,html.rot90 body{
+    height:100%;width:100%;
+    overflow:hidden;
+    overscroll-behavior:none;
+    background:#dae3e8;
+  }
+  html.rot90 body{position:fixed;inset:0;touch-action:manipulation}
+
+  html.rot90 .app{
+    position:absolute;top:0;left:0;
+    width:100vh;height:100vw;
+    width:100dvh;height:100dvw;
+    min-height:0;
+    max-height:none;
+    transform-origin:top left;
+    transform:rotate(90deg) translateY(-100%);
+    background:#fff;
+  }
+}
+
+/* ===== 以下为两套横屏共用的紧凑布局 ===== */
+@media (max-width:900px) and (orientation:portrait){
+  html.rot90{
+    --top:42px;
+    --shelf:76px;
+    --side:228px;
+    --pad:9px;
+    --gap:7px;
+    font-size:12px;
+  }
+}
+@media (max-width:960px) and (orientation:landscape) and (max-height:540px){
+  html.lsc{
+    --top:42px;
+    --shelf:72px;
+    --side:214px;
+    --pad:9px;
+    --gap:7px;
+    font-size:12px;
+  }
+}
+
+/* 逻辑高度再矮一档（竖握时逻辑高 = 视口宽，故用 max-width 判断） */
+@media (max-width:900px) and (orientation:portrait) and (max-width:400px){
+  html.rot90{--top:38px;--shelf:66px;--side:200px}
+}
+@media (max-width:960px) and (orientation:landscape) and (max-height:360px){
+  html.lsc{--top:38px;--shelf:64px;--side:196px}
+}
+
+html.rot90 .mast,html.lsc .mast{
+  display:flex;align-items:center;
+  gap:8px;padding:0 9px;
+  height:var(--top);min-height:var(--top);
+}
+html.rot90 .identity h1,html.lsc .identity h1{display:none}
+html.rot90 .identity strong,html.lsc .identity strong{font-size:14px}
+html.rot90 .brand-logo,html.lsc .brand-logo{width:28px;height:28px}
+html.rot90 .modes,html.lsc .modes{gap:5px;margin:0 auto}
+html.rot90 .modes button,html.lsc .modes button{font-size:11.5px;height:29px;padding:0 9px;gap:4px}
+html.rot90 .modes .ico,html.lsc .modes .ico{width:14px;height:14px}
+html.rot90 .workspace-tabs,html.lsc .workspace-tabs{gap:2px}
+html.rot90 .clock,html.lsc .clock{display:none}
+html.rot90 .workspace-tabs>button:not(.flight-entry),html.lsc .workspace-tabs>button:not(.flight-entry){width:28px;height:29px}
+html.rot90 .workspace-tabs .ico,html.lsc .workspace-tabs .ico{width:15px;height:15px}
+html.rot90 .app #simulateFlight,html.lsc .app #simulateFlight{height:29px;font-size:11px;padding:0 9px;margin-left:3px}
+
+html.rot90 .workbench,html.lsc .workbench{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) var(--side);
+  grid-template-rows:minmax(0,1fr) var(--shelf);
+  grid-template-areas:'stage panel' 'shelf panel';
+  min-width:0;min-height:0;
+}
+html.rot90 .stage,html.lsc .stage{grid-area:stage;height:auto;min-height:0}
+html.rot90 .library,html.lsc .library{grid-area:shelf;height:var(--shelf);min-height:0;padding:5px 8px 6px;overflow:hidden}
+html.rot90 .inspector,html.lsc .inspector{
+  grid-area:panel;
+  display:flex;flex-direction:column;
+  overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  min-height:0;
+}
+html.rot90 .inspector>section,html.lsc .inspector>section{flex:none}
+
+/* 舞台上浮动控件收小 */
+html.rot90 .model-head,html.lsc .model-head{left:10px;top:9px}
+html.rot90 .model-name,html.lsc .model-name{font-size:15px}
+html.rot90 .model-head,html.lsc .model-head{display:flex;align-items:center;gap:6px}
+html.rot90 .model-note,html.lsc .model-note{font-size:10px;margin-top:0}
+html.rot90 .views,html.lsc .views{top:9px;right:9px;padding:2px}
+html.rot90 .views button,html.lsc .views button{font-size:10.5px;height:25px;padding:0 7px}
+html.rot90 .tools,html.lsc .tools{left:9px;top:42px;flex-direction:row;gap:1px;padding:2px;transform:none}
+html.rot90 .tools button,html.lsc .tools button{width:26px;height:26px}
+html.rot90 .tools .ico,html.lsc .tools .ico{width:15px;height:15px}
+html.rot90 .tools hr,html.lsc .tools hr{width:1px;height:17px;border-left:1px solid var(--line);border-top:0;margin-inline:2px}
+html.rot90 .explosion,html.lsc .explosion{left:9px;bottom:8px;height:30px;gap:6px;padding:0 8px}
+html.rot90 .explosion button,html.lsc .explosion button{font-size:10.5px}
+html.rot90 .explosion input,html.lsc .explosion input{width:66px}
+html.rot90 #axis,html.lsc #axis{width:44px;height:44px;right:9px;bottom:8px}
+html.rot90 .hand-hud,html.lsc .hand-hud{bottom:42px;font-size:10px;padding:4px 8px}
+html.rot90 .toast,html.lsc .toast{font-size:10.5px;top:42px;max-width:82%}
+
+/* 手势面板 */
+html.rot90 .gesture-panel,html.lsc .gesture-panel{padding:6px 9px 7px}
+html.rot90 .gesture-panel .section-top,html.lsc .gesture-panel .section-top{margin-bottom:3px}
+html.rot90 .app h2,html.lsc .app h2{font-size:12px}
+html.rot90 .camera-preview,html.lsc .camera-preview{height:72px}
+html.rot90 .app #cameraBtn,html.lsc .app #cameraBtn{height:27px;font-size:11px;margin-top:4px}
+html.rot90 .gesture-panel .camera-caption,html.lsc .gesture-panel .camera-caption{padding:7px 5px 3px;font-size:9.5px}
+html.rot90 .gesture-panel .camera-caption strong,html.lsc .gesture-panel .camera-caption strong{font-size:9.5px}
+
+/* 任务区 */
+html.rot90 .mission,html.lsc .mission{padding:6px 9px 7px}
+html.rot90 .direction-switch,html.lsc .direction-switch{margin-block:4px}
+html.rot90 .direction-switch button,html.lsc .direction-switch button{height:23px;font-size:10.5px}
+html.rot90 .progress-header,html.lsc .progress-header{font-size:10.5px}
+html.rot90 .progress-track,html.lsc .progress-track{margin-top:3px;height:4px}
+html.rot90 .steps,html.lsc .steps{margin-top:3px}
+html.rot90 .step,html.lsc .step{min-height:22px;font-size:10.5px}
+html.rot90 .step i,html.lsc .step i{transform:scale(.8)}
+
+/* 当前组件 */
+html.rot90 .part-detail,html.lsc .part-detail{padding:6px 9px 7px}
+html.rot90 .current-part,html.lsc .current-part{margin:2px 0 3px}
+html.rot90 .current-part h3,html.lsc .current-part h3{font-size:13px}
+html.rot90 .part-detail p,html.lsc .part-detail p{font-size:10.5px;line-height:1.45;min-height:0;max-height:2.9em;overflow:hidden}
+html.rot90 .actions,html.lsc .actions{gap:5px;margin-top:4px}
+html.rot90 .app .primary-button,html.lsc .app .primary-button{height:25px;font-size:11px}
+html.rot90 .actions button,html.lsc .actions button{height:25px;width:25px}
+
+/* 底部组件库 */
+html.rot90 .library .section-top,html.lsc .library .section-top{margin-bottom:3px}
+html.rot90 .library h2,html.lsc .library h2{font-size:11.5px}
+html.rot90 .parts-shelf,html.lsc .parts-shelf{grid-template-columns:repeat(12,minmax(44px,1fr));gap:5px;overflow-x:auto;overflow-y:hidden}
+html.rot90 .part-card,html.lsc .part-card{padding:3px 1px 4px;gap:2px;border-radius:5px}
+html.rot90 .part-card img,html.lsc .part-card img{max-width:42px}
+html.rot90 .part-card strong,html.lsc .part-card strong{font-size:8.5px;line-height:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html.rot90 .state-dot,html.lsc .state-dot{right:4px;top:4px;width:4px;height:4px}
+html.rot90 #shelfCount .badge,html.lsc #shelfCount .badge{font-size:9px;padding:1px 5px}
+
+/* 弹窗与提示 */
+html.rot90 dialog,html.lsc dialog{max-height:80vh;padding:16px}
+html.rot90 #tooltip,html.lsc #tooltip{font-size:10.5px}
+
+/* 飞行模式一并瘦身 */
+html.rot90 .flight-mission,html.lsc .flight-mission{padding:6px 8px;width:170px}
+html.rot90 .flight-mission h1,html.lsc .flight-mission h1{font-size:14px}
+html.rot90 .flight-mission p,html.lsc .flight-mission p{font-size:12px}
+html.rot90 .flight-telemetry,html.lsc .flight-telemetry{min-width:88px;padding:4px 7px}
+html.rot90 .flight-telemetry strong,html.lsc .flight-telemetry strong{font-size:16px}
+html.rot90 .flight-hint,html.lsc .flight-hint{font-size:8.5px;padding:4px 8px}

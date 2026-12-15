@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob: data:; img-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <title>天穹卫界 · 无人机拆装实验室 · 社区版</title>
+  <script>
+    /* 竖握时旋转成横屏（rot90）；真横握时用紧凑布局（lsc）。加 ?rotate=0 可关闭旋转 */
+    (function () {
+      var rotMq = matchMedia('(max-width:900px) and (orientation:portrait)');
+      var lscMq = matchMedia('(max-width:960px) and (orientation:landscape) and (max-height:540px)');
+      var root = document.documentElement;
+      function sync() {
+        var off = /[?&]rotate=0/.test(location.search);
+        var rot = !off && rotMq.matches;
+        root.classList.toggle('rot90', rot);
+        root.classList.toggle('lsc', !rot && lscMq.matches);
+      }
+      sync();
+      [rotMq, lscMq].forEach(function (mq) {
+        if (mq.addEventListener) mq.addEventListener('change', sync); else mq.addListener(sync);
+      });
+      addEventListener('resize', sync);
+      addEventListener('orientationchange', sync);
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="assembly-overlay.css">
+  <link rel="stylesheet" href="flight.css">
+  <link rel="stylesheet" href="mobile-landscape.css">
+  <link rel="stylesheet" href="race/race.css">
+  <style>
+    .ce-mark{display:grid;place-items:center;width:34px;height:34px;background:#006d60;color:white;border-radius:7px}
+    .ce-edition{font-size:12px;color:#08776c;font-weight:600}
+    .rot90 .ce-edition,.lsc .ce-edition{display:none}
+    .rot90 .ce-mark,.lsc .ce-mark{width:25px;height:25px}
+    @media(max-width:1090px){.ce-edition{display:none}}
+  </style>
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script>
+</head>
+<body>
+<div class="app">
+  <header class="mast">
+    <div class="identity">
+      <span class="ce-mark" aria-hidden="true"><i data-icon="box"></i></span>
+      <strong>天穹卫界</strong><h1>拆装实验室</h1><span class="ce-edition">社区版</span>
+    </div>
+    <nav class="modes" aria-label="实训模式">
+      <button data-mode="learn" aria-pressed="true"><i data-icon="graduation-cap"></i>引导实训</button>
+      <button data-mode="free" aria-pressed="false"><i data-icon="orbit"></i>自由探索</button>
+      <button data-mode="exam" aria-pressed="false"><i data-icon="clipboard-check"></i>拆装考核</button>
+    </nav>
+    <div class="workspace-tabs">
+      <span class="clock" title="实训时长"><i data-icon="timer"></i><time id="timer">00:00</time></span>
+      <button id="reportNav" data-tip="实训记录" aria-label="实训记录"><i data-icon="file-chart-column"></i></button>
+      <button id="helpBtn" data-tip="操作指南" aria-label="操作指南"><i data-icon="circle-help"></i></button>
+    </div>
+  </header>
+  <main class="workbench">
+    <section class="stage" id="stage" aria-label="无人机虚拟拆装工作台">
+      <div id="canvasHost"></div>
+      <div class="model-head">
+        <div class="model-name">四旋翼无人机<button id="modelInfo" aria-label="教学模型信息" data-tip="教学模型信息"><i data-icon="info"></i></button></div>
+        <div class="model-note" id="modelStatus">整机装配</div>
+      </div>
+      <div class="views toolset" role="group" aria-label="相机视图">
+        <button data-view="perspective" aria-pressed="true"><i data-icon="box"></i>透视</button>
+        <button data-view="top" aria-pressed="false"><i data-icon="grid-2x2"></i>俯视</button>
+        <button data-view="front" aria-pressed="false"><i data-icon="square"></i>正视</button>
+      </div>
+      <div class="tools toolset" role="group" aria-label="视图工具">
+        <button id="zoomIn" data-tip="放大" aria-label="放大"><i data-icon="plus"></i></button>
+        <button id="zoomOut" data-tip="缩小" aria-label="缩小"><i data-icon="minus"></i></button>
+        <button id="resetView" data-tip="重置视角" aria-label="重置视角"><i data-icon="focus"></i></button>
+        <hr>
+        <button id="xray" data-tip="透视上盖" aria-label="透视上盖" aria-pressed="false"><i data-icon="scan-eye"></i></button>
+      </div>
+      <svg id="guides" aria-hidden="true"></svg>
+      <div id="selectionLabel" class="selection-label" hidden></div>
+      <div id="selectionPoint" class="selection-point" hidden></div>
+      <div class="explosion toolset">
+        <button id="toggleExplode" title="展开或收拢组件" aria-pressed="false"><i data-icon="layers"></i>爆炸视图</button>
+        <input type="range" id="explode" aria-label="零件展开比例" min="0" max="100" value="0">
+        <output id="explodeValue" for="explode">0%</output>
+      </div>
+      <canvas id="axis" width="156" height="156" aria-hidden="true"></canvas>
+      <div class="hand-layer" id="handLayer" hidden></div>
+      <div class="hand-socket" id="handSocket" hidden><i data-icon="crosshair"></i><b>安装位置</b></div>
+      <div id="handHud" class="hand-hud" hidden></div>
+      <div class="gesture-cursor" id="gestureCursor" hidden><span></span></div>
+      <div class="toast" id="toast" role="status"></div>
+      <div class="loading" id="loading">正在构建 3D 工作台…</div>
+    </section>
+
+    <aside class="inspector" aria-label="拆装控制台">
+      <section class="gesture-panel" id="gesturePanel">
+        <div class="section-top">
+          <h2><i data-icon="hand"></i>手势交互</h2>
+          <span class="badge" id="cameraBadge">未开启</span>
+        </div>
+        <div class="camera-preview">
+          <video id="video" muted playsinline></video>
+          <canvas id="handCanvas" width="640" height="480"></canvas>
+          <canvas id="cameraPlaceholder" width="800" height="420" aria-label="虚拟手势示意"></canvas>
+          <div class="viewfinder" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="camera-caption" id="cameraCaption" hidden>
+            <strong id="gestureState"></strong>
+            <span id="gestureHint" role="status"></span>
+            <div class="pinch-track"><div id="pinchBar"></div></div>
+          </div>
+        </div>
+        <button class="primary-button" id="cameraBtn"><i data-icon="video"></i>开启摄像头</button>
+      </section>
+      <section class="mission">
+        <div class="section-top"><h2><i data-icon="list-checks"></i>实训任务</h2>
+          <button id="resetAll" data-tip="重新开始" aria-label="重新开始"><i data-icon="rotate-ccw"></i></button>
+        </div>
+        <div class="direction-switch" role="group" aria-label="拆装方向">
+          <button id="disassemble" aria-pressed="true">拆解模式</button>
+          <button id="assemble" aria-pressed="false">组装模式</button>
+        </div>
+        <div class="progress-header"><span id="taskTitle">拆解进度</span><b id="progressText">0 / 12</b></div>
+        <div class="progress-track"><div id="progressBar"></div></div>
+        <div id="steps" class="steps"></div>
+      </section>
+      <section class="part-detail" id="partDetail">
+        <div class="section-top"><span>当前组件</span><span id="partState" class="badge">已安装</span></div>
+        <div class="current-part"><h3 id="partName">智能飞行电池</h3><span id="partCategory"></span></div>
+        <p id="partDescription"></p>
+        <div class="actions"><button class="primary-button" id="actionBtn"></button>
+          <button id="nextBtn" aria-label="定位下一组件" data-tip="定位下一组件"><i data-icon="locate-fixed"></i></button>
+        </div>
+      </section>
+    </aside>
+
+    <section class="library">
+      <div class="section-top">
+        <h2><i data-icon="boxes"></i>组件库<span id="shelfTotal">12</span></h2>
+        <div id="shelfCount"><span class="badge">已安装 <b id="installedCount">12</b></span><span class="badge detached">已拆下 <b id="removedCount">0</b></span></div>
+      </div>
+      <div id="partsShelf" class="parts-shelf"></div>
+    </section>
+  </main>
+</div>
+<dialog id="modal" aria-labelledby="dialogTitle"><button id="closeModal" aria-label="关闭"><i data-icon="x"></i></button><div id="modalContent"></div></dialog>
+<div id="tooltip" role="tooltip" hidden></div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
