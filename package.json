@@ -1,7 +1,7 @@
 {
   "name": "tianqiong-drone-lab",
-  "description": "Interactive 3D drone lab for individual practice",
-  "version": "1.0.0",
+  "description": "Single-player 3D drone assembly, flight, time trials and first-person identification training",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-only",

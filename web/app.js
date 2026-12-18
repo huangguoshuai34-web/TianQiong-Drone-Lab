@@ -18,7 +18,7 @@ const steps=[['电池与供电',['battery']],['旋翼组件',['prop0','prop1','p
     ['上盖与云台',['shell','gimbal']],['飞控与机臂',['board','arm0','arm1','arm2','arm3']]];
 const order=steps.flatMap(([,ids])=>ids).map(byId),storageKey='tq-ce-mini5-v1';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let flightLab,gestures,drag=null,pending=null,explode=0,xray=false,selected=byId('battery');
+let guardLab=null,flightLab,gestures,drag=null,pending=null,explode=0,xray=false,selected=byId('battery');
 let mode='learn',direction='disassemble',mistakes=0,history=[],start=Date.now(),elapsed=0,legacyAssessment=false;
 const detached=()=>parts.filter(p=>p.detached),seconds=()=>elapsed+Math.floor((Date.now()-start)/1000);
 const matching=p=>p.detached===(direction==='assemble');
@@ -130,7 +130,7 @@ function pick(x,y){
     return null;
 }
 function beginDrag(p,x,y,source){
-    if(drag||modal.open||flightLab?.active)return false;
+    if(drag||modal.open||flightLab?.active||guardLab)return false;
     if(source==='hand')direction=p.detached?'assemble':'disassemble';
     select(p);if(!validate(p))return false;
     const home=p.home.clone().add(p.grip);
@@ -288,12 +288,47 @@ flightLab=createFlightLab({canEnter:()=>detached().map(p=>p.name),notify:toast,
     onExit:()=>{studio.resize(0);view('perspective');updateUI();}
 });
 $('simulateFlight').innerHTML=icon('navigation')+'模拟飞行';
+// 独立实训不检查装配进度，返回工作台时保留拆装进度。
+const guardEntry=document.createElement('button');
+guardEntry.id='guardEntry';
+guardEntry.className='flight-entry';
+guardEntry.innerHTML=icon('shield-check')+'反制实训';
+$('simulateFlight').after(guardEntry);
+guardEntry.onclick=async()=>{
+    if(guardLab||flightLab.active||guardEntry.disabled)return;
+    guardEntry.disabled=true;
+    const host=document.createElement('section');
+    host.id='guardLab';
+    function close(){
+        guardLab=null;
+        host.remove();
+        document.body.classList.remove('in-flight');
+        studio.resize(explode);
+        studio.invalidate(true);
+        guardEntry.disabled=false;
+        guardEntry.focus();
+    }
+    try {
+        const {createLab}=await import('./guard/lab.js');
+        if(flightLab.active||modal.open){guardEntry.disabled=false;return;}
+        cancelInteraction();
+        gestures.stop();
+        document.body.classList.add('in-flight');
+        document.body.append(host);
+        guardLab=createLab(host,close);
+    } catch(err) {
+        console.error(err);
+        close();
+        toast('反制实训加载失败，请刷新后重试。');
+    }
+};
+if(location.hash==='#guard')guardEntry.click();
 window.addEventListener('pagehide',()=>{save();gestures.stop();});
-new ResizeObserver(()=>{if(!flightLab.active){endDrag(true);studio.resize(explode);}}).observe(host);
+new ResizeObserver(()=>{if(!flightLab.active&&!guardLab){endDrag(true);studio.resize(explode);}}).observe(host);
 const target=new T.Vector3();let last=performance.now();
 function animate(now){
     requestAnimationFrame(animate);
-    const dt=Math.min(.1,(now-last)/1000);last=now;if(flightLab.active)return;
+    const dt=Math.min(.1,(now-last)/1000);last=now;if(flightLab.active||guardLab)return;
     for(const p of parts){
         if(drag?.p===p)continue;
         target.copy(p.home).lerp(p.exploded,p.detached?1:explode);
@@ -316,5 +351,6 @@ window.aerolab={
     getHandTargets:()=>gestures.targets.map(t=>({...t})),
     homeScreen:id=>screenPoint(byId(id).home.clone().add(byId(id).grip)),
     partScreen:id=>{const p=byId(id),v=screenPoint(p.group.position.clone().add(p.grip));return{x:v.x*host.clientWidth,y:v.y*host.clientHeight};},
-    getFlightState:()=>flightLab.getState()
+    getFlightState:()=>flightLab.getState(),
+    getGuardState:()=>guardLab?.snapshot?.()??{active:false}
 };
